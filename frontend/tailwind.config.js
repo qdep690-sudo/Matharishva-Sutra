@@ -1,0 +1,105 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        night: '#0C1830',
+        navy: {
+          DEFAULT: '#16284C',
+          2: '#223A69',
+        },
+        amber: {
+          DEFAULT: '#FFB547',
+          light: '#FFD08A',
+          deep: '#E8962A',
+          50: '#FFF8EB',
+          200: '#FFE0A3',
+          900: '#5C3806',
+        },
+        cream: {
+          DEFAULT: '#F4EDE0',
+          50: '#F4EDE0',
+          100: '#E9DFCC',
+          200: '#DFD2BA',
+          300: '#CEBEA0',
+        },
+        sand: '#E9DFCC',
+        terracotta: '#C8643B',
+        ink: {
+          DEFAULT: '#14203A',
+          950: '#0C1830',
+          900: '#16284C',
+          800: '#223A69',
+          700: '#2D4168',
+          600: '#45577B',
+          500: '#647391',
+          400: '#8996AF',
+          300: '#B5BECF',
+          200: '#E9DFCC',
+          100: '#F4EDE0',
+          50: '#F4EDE0',
+        },
+
+        // Legacy color aliases mapped to Navy, Cream & Amber
+        gold: {
+          DEFAULT: '#FFB547',
+          light: '#FFD08A',
+          deep: '#E8962A',
+        },
+        ivory: '#F4EDE0',
+        pearl: '#E9DFCC',
+        ruby: '#C8643B',
+        forest: {
+          DEFAULT: '#16284C',
+          2: '#223A69',
+        },
+        turmeric: '#FFB547',
+        clay: '#C8643B',
+        sage: '#E9DFCC',
+        lotus: '#E9DFCC',
+        saffron: {
+          DEFAULT: '#FFB547',
+          700: '#E8962A',
+          600: '#F2A336',
+          500: '#FFB547',
+          400: '#FFD08A',
+          200: '#FFE0A3',
+          100: '#FFF8EB',
+        },
+        coral: {
+          DEFAULT: '#C8643B',
+          700: '#A84E2B',
+          600: '#C8643B',
+          500: '#C8643B',
+          400: '#D97B54',
+          200: '#E9DFCC',
+          100: '#FAEDE6',
+        },
+        emerald: {
+          DEFAULT: '#1B5E55',
+          800: '#0C1830',
+          700: '#1B5E55',
+          600: '#23756A',
+          200: '#E9DFCC',
+          100: '#E9DFCC',
+          50: '#F4EDE0',
+        },
+      },
+      fontFamily: {
+        display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+        accent: ['"Fraunces"', 'Georgia', 'serif'],
+        serif: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+      },
+      borderRadius: {
+        theme: '20px',
+      },
+      boxShadow: {
+        soft: '0 18px 46px -14px rgba(12, 24, 48, 0.25)',
+        card: '0 8px 26px -8px rgba(12, 24, 48, 0.16)',
+      },
+    },
+  },
+  plugins: [],
+};
