@@ -104,6 +104,13 @@ export async function dispatchBookingConfirmation(bookingId: string) {
   const scheduleLabel = formatScheduleLabel(booking);
   const meetLabel = booking.meeting_link || 'Will be shared prior to session';
   const receiptUrl = `${env.frontendUrl}/book?receipt=${encodeURIComponent(booking.booking_reference)}`;
+  const isFreeFollowUp = booking.amount_inr === 0;
+  const amountDisplay = isFreeFollowUp
+    ? '₹0 INR (Free follow-up within 1 month)'
+    : `₹${booking.amount_inr.toLocaleString('en-IN')} INR (Verified)`;
+  const waAmountDisplay = isFreeFollowUp
+    ? 'Free (within 1 month)'
+    : `INR ${booking.amount_inr.toLocaleString('en-IN')}`;
 
   // 1. Customer Notifications (WhatsApp + Email ONLY if consent granted)
   if (booking.communication_consent) {
@@ -115,7 +122,7 @@ export async function dispatchBookingConfirmation(bookingId: string) {
         booking.booking_reference,
         booking.service_title_snapshot,
         scheduleLabel,
-        `INR ${booking.amount_inr}`,
+        waAmountDisplay,
         meetLabel,
       ],
     });
@@ -132,20 +139,24 @@ export async function dispatchBookingConfirmation(bookingId: string) {
       payload: waRes.payload,
     });
 
-    const subject = `Booking Confirmed & Receipt (${booking.booking_reference}) — ${brand.brand_name}`;
+    const subject = isFreeFollowUp
+      ? `Follow-Up Confirmed (${booking.booking_reference}) — ${brand.brand_name}`
+      : `Booking Confirmed & Receipt (${booking.booking_reference}) — ${brand.brand_name}`;
     const emailHtml = buildBrandedEmailHtml({
       brandName: brand.brand_name,
       shortCode: brand.brand_short_code,
-      heading: 'Booking & Payment Confirmed',
+      heading: isFreeFollowUp ? 'Free Follow-Up Confirmed' : 'Booking & Payment Confirmed',
       greeting: `Namaste ${booking.customer_name},`,
-      intro: `Thank you for your booking with ${brand.brand_name}. Your payment has been verified and your booking receipt details are below.`,
+      intro: isFreeFollowUp
+        ? `Thank you for booking your follow-up consultation with ${brand.brand_name}. Your booking is confirmed with no fee (within 1 month of your first consultation).`
+        : `Thank you for your booking with ${brand.brand_name}. Your payment has been verified and your booking receipt details are below.`,
       rows: [
         { label: 'Booking Reference', value: booking.booking_reference },
         { label: 'Receipt Number', value: booking.receipt_number || 'Issued' },
-        ...(booking.case_file_number ? [{ label: 'AHL Case File ID', value: booking.case_file_number }] : []),
+        ...(booking.case_file_number ? [{ label: 'Case File ID', value: booking.case_file_number }] : []),
         { label: 'Selected Service', value: booking.service_title_snapshot },
         { label: 'Session Date & Time', value: scheduleLabel },
-        { label: 'Amount Paid', value: `₹${booking.amount_inr} INR (Verified)` },
+        { label: isFreeFollowUp ? 'Fee' : 'Amount Paid', value: amountDisplay },
         { label: 'Online Joining Link', value: booking.meeting_link || 'Shared in reminder prior to session' },
       ],
       ctaLabel: 'View Printable Receipt',
@@ -203,7 +214,7 @@ export async function dispatchBookingConfirmation(bookingId: string) {
         booking.customer_name,
         booking.service_title_snapshot,
         scheduleLabel,
-        `INR ${booking.amount_inr}`,
+        waAmountDisplay,
       ],
     });
     await logNotification({
@@ -221,13 +232,17 @@ export async function dispatchBookingConfirmation(bookingId: string) {
   }
 
   const adminEmailAddress = env.brevo.adminEmail || brand.support_email;
-  const adminSubject = `[New Paid Booking] ${booking.booking_reference} — ${booking.service_title_snapshot}`;
+  const adminSubject = isFreeFollowUp
+    ? `[New Free Follow-Up] ${booking.booking_reference} — ${booking.service_title_snapshot}`
+    : `[New Paid Booking] ${booking.booking_reference} — ${booking.service_title_snapshot}`;
   const adminHtml = buildBrandedEmailHtml({
     brandName: brand.brand_name,
     shortCode: brand.brand_short_code,
-    heading: 'New Verified Booking Alert',
+    heading: isFreeFollowUp ? 'New Free Follow-Up Booking' : 'New Verified Booking Alert',
     greeting: 'Hello Admin Team,',
-    intro: 'A customer payment has been verified on Razorpay. Please review the schedule and case-file details in the Admin Portal.',
+    intro: isFreeFollowUp
+      ? 'A returning patient booked a complimentary follow-up within 1 month of their completed first consultation.'
+      : 'A customer payment has been verified on Razorpay. Please review the schedule and case-file details in the Admin Portal.',
     rows: [
       { label: 'Booking Reference', value: booking.booking_reference },
       { label: 'Customer Name', value: booking.customer_name },
@@ -235,7 +250,7 @@ export async function dispatchBookingConfirmation(bookingId: string) {
       { label: 'Customer WhatsApp', value: booking.customer_whatsapp },
       { label: 'Service', value: booking.service_title_snapshot },
       { label: 'Date & Time', value: scheduleLabel },
-      { label: 'Amount Paid', value: `₹${booking.amount_inr} INR` },
+      { label: isFreeFollowUp ? 'Fee' : 'Amount Paid', value: amountDisplay },
       { label: 'Communication Consent', value: booking.communication_consent ? 'Granted' : 'Not granted' },
     ],
   });
@@ -307,9 +322,9 @@ export async function dispatchPrescriptionNotification(bookingId: string) {
     shortCode: brand.brand_short_code,
     heading: 'Consultation Prescription & Care Plan',
     greeting: `Namaste ${booking.customer_name},`,
-    intro: 'Your practitioner has updated your AHL digital case file with your personalized care plan and follow-up guidance.',
+    intro: 'Your practitioner has updated your digital case file with your personalized care plan and follow-up guidance.',
     rows: [
-      { label: 'AHL Case File', value: booking.case_file_number || booking.booking_reference },
+      { label: 'Case File', value: booking.case_file_number || booking.booking_reference },
       { label: 'Consultation', value: booking.service_title_snapshot },
       { label: 'Care Plan / Prescription', value: (booking.prescription_text || '').replace(/\n/g, '<br/>') },
       ...(booking.prescription_notes ? [{ label: 'Dietary & Follow-up Notes', value: booking.prescription_notes.replace(/\n/g, '<br/>') }] : []),

@@ -200,7 +200,7 @@ export function AyurvedaConsultationsSection({
                   transition={{ duration: 0.65, delay: 0.16, ease: EASE_OUT_EXPO }}
                   className="block"
                 >
-                  Digital {brandShortCode} Case Files
+                  Digital Case Files
                 </motion.span>
               </span>
             </h2>

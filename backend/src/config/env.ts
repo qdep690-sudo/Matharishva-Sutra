@@ -19,7 +19,7 @@ export const env = {
     .filter(Boolean),
 
   brand: {
-    name: process.env.BRAND_NAME || 'PranaVeda AHL',
+    name: process.env.BRAND_NAME || 'Matharishva Sutra',
     shortCode: process.env.BRAND_SHORT_CODE || 'AHL',
     tagline: process.env.BRAND_TAGLINE || 'Integrative Ayurveda, Live Yoga & Holistic Healthcare',
     supportEmail: process.env.SUPPORT_EMAIL || 'care@yourdomain.com',
@@ -59,7 +59,7 @@ export const env = {
 
   brevo: {
     apiKey: process.env.BREVO_API_KEY || '',
-    senderName: process.env.BREVO_SENDER_NAME || 'PranaVeda AHL Care',
+    senderName: process.env.BREVO_SENDER_NAME || 'Matharishva Sutra Care',
     senderEmail: process.env.BREVO_SENDER_EMAIL || 'care@yourdomain.com',
     adminEmail: process.env.ADMIN_NOTIFICATION_EMAIL || process.env.ADMIN_EMAIL || 'admin@yourdomain.com',
   },

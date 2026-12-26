@@ -1,4 +1,4 @@
-# PranaVeda AHL
+# Matharishva Sutra
 
 Ayurveda, Yoga and Care website.
 
@@ -220,4 +220,4 @@ To rebuild the frame sequences from source video:
 
 Made by [Linqway Techniks Pvt. Ltd](https://linqway.com)
 
-© 2026 PranaVeda AHL. All rights reserved.
+© 2026 Matharishva Sutra. All rights reserved.

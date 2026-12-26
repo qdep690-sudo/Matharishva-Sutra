@@ -14,6 +14,7 @@ const navLinks = [
   { to: '/prakriti', label: 'Prakriti' },
   { to: '/courses', label: 'Courses' },
   { to: '/workshops', label: 'Workshops' },
+  { to: '/blog', label: 'Blog' },
 ];
 
 export function Navbar() {
@@ -103,14 +104,11 @@ export function Navbar() {
         } ${headerClass}`}
       >
         <div className="section-container relative flex h-20 items-center justify-between gap-4">
-          <Link to="/" className="flex min-h-[48px] items-center gap-3 focus:outline-none">
-            <BrandLogo
-              shortCode={settings.brand_short_code}
-              className={darkHeaderText ? 'bg-night' : 'bg-navy'}
-            />
+          <Link to="/" className="flex min-h-[48px] shrink-0 items-center gap-3 focus:outline-none">
+            <BrandLogo shortCode={settings.brand_short_code} />
             <div className="min-w-0">
               <div
-                className={`truncate font-display text-lg font-extrabold leading-tight tracking-tight transition-colors duration-300 sm:text-xl ${
+                className={`font-brand whitespace-nowrap text-xl font-normal leading-tight tracking-normal transition-colors duration-300 sm:text-2xl ${
                   darkHeaderText ? 'text-ivory' : 'text-navy'
                 }`}
               >
@@ -126,14 +124,14 @@ export function Navbar() {
             </div>
           </Link>
 
-          <nav className="hidden items-center gap-1 xl:flex" aria-label="Main navigation">
+          <nav className="hidden items-center gap-0.5 xl:flex 2xl:gap-1" aria-label="Main navigation">
             {navLinks.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
                 end={link.to === '/'}
                 className={({ isActive }) =>
-                  `relative inline-flex min-h-[44px] items-center px-3 py-2 text-sm font-bold tracking-wide transition-colors duration-300 ${
+                  `relative inline-flex min-h-[44px] shrink-0 whitespace-nowrap items-center px-2.5 py-2 text-sm font-bold tracking-wide transition-colors duration-300 2xl:px-3 ${
                     darkHeaderText
                       ? isActive
                         ? 'text-gold'
@@ -172,7 +170,7 @@ export function Navbar() {
               style={{
                 background: 'linear-gradient(135deg, var(--amber-light), var(--amber), var(--amber-deep))',
               }}
-              className="hidden min-h-[48px] items-center justify-center rounded-[20px] px-5 py-2.5 text-sm font-bold tracking-wide text-night shadow-card transition-[box-shadow,transform,filter] duration-200 hover:-translate-y-0.5 hover:brightness-105 sm:inline-flex"
+              className="hidden min-h-[48px] shrink-0 whitespace-nowrap items-center justify-center rounded-[20px] px-5 py-2.5 text-sm font-bold tracking-wide text-night shadow-card transition-[box-shadow,transform,filter] duration-200 hover:-translate-y-0.5 hover:brightness-105 sm:inline-flex"
             >
               Book / Consult
             </Link>
@@ -215,9 +213,9 @@ export function Navbar() {
                       onClick={() => setOpen(false)}
                       className="flex min-h-[48px] items-center gap-3 focus:outline-none"
                     >
-                      <BrandLogo shortCode={settings.brand_short_code} className="bg-ink-900" />
+                      <BrandLogo shortCode={settings.brand_short_code} />
                       <div>
-                        <div className="font-display text-lg font-extrabold leading-tight text-cream">
+                        <div className="font-brand whitespace-nowrap text-2xl font-normal leading-tight tracking-normal text-cream">
                           {settings.brand_name}
                         </div>
                         <div className="text-[12px] font-bold uppercase tracking-[0.12em] text-saffron">

@@ -23,6 +23,16 @@ export interface Practitioner {
   is_active?: boolean;
 }
 
+export interface CourseYogaAddon {
+  schedule: string;
+  focus: string;
+}
+
+export interface CourseStage {
+  title: string;
+  description: string;
+}
+
 export interface ServiceItem {
   id: string;
   slug: string;
@@ -34,6 +44,9 @@ export interface ServiceItem {
   full_description: string;
   image_url: string | null;
   fee_inr: number;
+  fee_with_yoga_inr?: number | null;
+  fee_sek?: number | null;
+  fee_with_yoga_sek?: number | null;
   billing_type: 'one_time' | 'per_session' | 'monthly' | 'quarterly';
   duration_label: string;
   eligibility: string | null;
@@ -51,6 +64,15 @@ export interface ServiceItem {
   default_meet_link: string | null;
   is_featured: boolean;
   is_active: boolean;
+  is_enquiry_only?: boolean;
+  guide_qualification?: string | null;
+  closing_note?: string | null;
+  what_you_get_label?: string | null;
+  what_you_get?: string[];
+  stages?: CourseStage[];
+  yoga_addon?: CourseYogaAddon | null;
+  medical_disclaimer?: string | null;
+  description_paragraphs?: string[];
 }
 
 export interface AvailabilitySlot {

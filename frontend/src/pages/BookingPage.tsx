@@ -10,7 +10,7 @@ import {
   Video,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
 import {
   EditorialImage,
@@ -18,6 +18,7 @@ import {
   PageTransition,
 } from '../components/MotionPrimitives';
 import { useSite } from '../context/SiteContext';
+import { isEnquiryCourse } from '../data/nonMedicalCourseMeta';
 import { apiRequest, ApiError } from '../lib/api';
 import { AvailabilitySlot, BookingReceipt, ServiceCategory } from '../types';
 
@@ -67,14 +68,34 @@ export function BookingPage() {
   const [groupSize, setGroupSize] = useState('');
 
   const [communicationConsent, setCommunicationConsent] = useState(true);
+  const [followUpEligibility, setFollowUpEligibility] = useState<{
+    checking: boolean;
+    eligible: boolean;
+    amountInr: number;
+    reason?: 'within_one_month' | 'expired' | 'not_found';
+    firstConsultationDate?: string;
+    freeUntilDate?: string;
+    checkedOnce?: boolean;
+  } | null>(null);
   const [processing, setProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [paymentWarning, setPaymentWarning] = useState('');
   const [receipt, setReceipt] = useState<BookingReceipt | null>(null);
 
   // Sync URL preselection when navigating from any Consult Now / Join Session / Enrol Now button
+  const enquiryTargetCourse = useMemo(() => {
+    if (!initialServiceParam) return null;
+    const match = services.find(
+      (s) => s.slug === initialServiceParam || s.id === initialServiceParam
+    );
+    return match && isEnquiryCourse(match) ? match : null;
+  }, [services, initialServiceParam]);
+
   const categoryServices = useMemo(
-    () => services.filter((s) => s.category === category),
+    () =>
+      services.filter(
+        (s) => s.category === category && !(s.category === 'course' && isEnquiryCourse(s))
+      ),
     [services, category]
   );
 
@@ -95,12 +116,16 @@ export function BookingPage() {
       );
       if (match) {
         setCategory(match.category);
-        setSelectedServiceId(match.id);
+        if (!isEnquiryCourse(match)) {
+          setSelectedServiceId(match.id);
+        }
         return;
       }
     }
 
-    const firstInCat = services.find((s) => s.category === category);
+    const firstInCat = services.find(
+      (s) => s.category === category && !(s.category === 'course' && isEnquiryCourse(s))
+    );
     if (firstInCat) {
       setSelectedServiceId((prev) =>
         categoryServices.some((c) => c.id === prev) ? prev : firstInCat.id
@@ -112,6 +137,68 @@ export function BookingPage() {
     () => categoryServices.find((s) => s.id === selectedServiceId) || categoryServices[0] || null,
     [categoryServices, selectedServiceId]
   );
+
+  const isFollowUpSelected = activeService?.slug === 'follow-up-ayurveda-consultation';
+  const isAyurvedaConsultation =
+    activeService?.slug === 'initial-ayurveda-consultation' ||
+    activeService?.slug === 'follow-up-ayurveda-consultation';
+
+  const effectiveFeeInr = useMemo(() => {
+    if (!activeService) return 0;
+    if (isFollowUpSelected && followUpEligibility?.eligible) return 0;
+    return activeService.fee_inr;
+  }, [activeService, isFollowUpSelected, followUpEligibility]);
+
+  // Live server-side check for free follow-up eligibility when user enters email or phone
+  useEffect(() => {
+    if (!isFollowUpSelected) {
+      setFollowUpEligibility(null);
+      return;
+    }
+    const cleanEmail = email.trim();
+    const cleanDigits = whatsappNumber.replace(/\D/g, '');
+    if (!cleanEmail.includes('@') && cleanDigits.length < 8) {
+      setFollowUpEligibility(null);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setFollowUpEligibility((prev) => ({
+        eligible: prev?.eligible ?? false,
+        amountInr: prev?.amountInr ?? activeService.fee_inr,
+        checking: true,
+      }));
+      apiRequest<{
+        eligible: boolean;
+        amountInr: number;
+        reason: 'within_one_month' | 'expired' | 'not_found';
+        firstConsultationDate?: string;
+        freeUntilDate?: string;
+      }>('/bookings/check-followup-eligibility', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: cleanEmail.includes('@') ? cleanEmail : '',
+          whatsappNumber: cleanDigits.length >= 8 ? whatsappNumber.trim() : '',
+        }),
+      })
+        .then((res) => {
+          setFollowUpEligibility({
+            checking: false,
+            eligible: res.eligible,
+            amountInr: res.amountInr,
+            reason: res.reason,
+            firstConsultationDate: res.firstConsultationDate,
+            freeUntilDate: res.freeUntilDate,
+            checkedOnce: true,
+          });
+        })
+        .catch(() => {
+          setFollowUpEligibility(null);
+        });
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [isFollowUpSelected, email, whatsappNumber, activeService?.fee_inr]);
 
   // Fetch open slots when category or active service needs slot
   useEffect(() => {
@@ -142,6 +229,10 @@ export function BookingPage() {
   const handleProceedToPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeService) return;
+    if (isEnquiryCourse(activeService)) {
+      setErrorMsg('This course is fee on enquiry. Please submit an enquiry via the Contact page.');
+      return;
+    }
     setErrorMsg('');
     setPaymentWarning('');
 
@@ -154,7 +245,11 @@ export function BookingPage() {
 
     setProcessing(true);
     try {
+      const expectFreeFollowUp = Boolean(isFollowUpSelected && followUpEligibility?.eligible);
       const orderRes = await apiRequest<{
+        freeBooking?: boolean;
+        verified?: boolean;
+        receipt?: BookingReceipt;
         bookingReference: string;
         razorpayOrderId: string;
         amountPaise: number;
@@ -174,6 +269,7 @@ export function BookingPage() {
           scheduledTime: !activeService.requires_slot ? activeService.schedule_summary : null,
           communicationConsent,
           isFirstTimePrakriti,
+          expectFreeFollowUp,
           intakeData: {
             age,
             gender,
@@ -187,6 +283,12 @@ export function BookingPage() {
           },
         }),
       });
+
+      if (orderRes.freeBooking && orderRes.receipt) {
+        setReceipt(orderRes.receipt);
+        setProcessing(false);
+        return;
+      }
 
       if (!window.Razorpay) {
         setErrorMsg('Razorpay Checkout script failed to load. Please refresh and try again.');
@@ -307,7 +409,8 @@ export function BookingPage() {
                   </div>
                 </div>
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-4 py-1.5 text-xs font-semibold text-ink">
-                  <CheckCircle2 className="h-4 w-4 text-emerald" /> Payment Verified
+                  <CheckCircle2 className="h-4 w-4 text-emerald" />{' '}
+                  {receipt.amount_inr === 0 ? 'Free Follow-Up Confirmed' : 'Payment Verified'}
                 </div>
               </div>
 
@@ -322,16 +425,18 @@ export function BookingPage() {
                 </div>
                 {receipt.case_file_number && (
                   <div>
-                    <div className="text-xs text-ink-600">{settings.brand_short_code} Case File ID</div>
+                    <div className="text-xs text-ink-600">Case File ID</div>
                     <div className="font-bold text-ink">{receipt.case_file_number}</div>
                   </div>
                 )}
-                <div>
-                  <div className="text-xs text-ink-600">Razorpay Payment ID</div>
-                  <div className="font-mono text-xs font-semibold text-ink">
-                    {receipt.razorpay_payment_id || 'Verified'}
+                {receipt.amount_inr > 0 && (
+                  <div>
+                    <div className="text-xs text-ink-600">Razorpay Payment ID</div>
+                    <div className="font-mono text-xs font-semibold text-ink">
+                      {receipt.razorpay_payment_id || 'Verified'}
+                    </div>
                   </div>
-                </div>
+                )}
                 <div>
                   <div className="text-xs text-ink-600">Customer Name</div>
                   <div className="font-medium text-ink">{receipt.customer_name}</div>
@@ -348,9 +453,13 @@ export function BookingPage() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-ink-600">Amount Paid</div>
+                  <div className="text-xs text-ink-600">
+                    {receipt.amount_inr === 0 ? 'Consultation Fee' : 'Amount Paid'}
+                  </div>
                   <div className="font-display text-2xl font-bold text-ink">
-                    ₹{receipt.amount_inr.toLocaleString('en-IN')} {receipt.currency}
+                    {receipt.amount_inr === 0
+                      ? '₹0 INR (Free follow-up within 1 month)'
+                      : `₹${receipt.amount_inr.toLocaleString('en-IN')} ${receipt.currency}`}
                   </div>
                 </div>
               </div>
@@ -421,6 +530,25 @@ export function BookingPage() {
       />
 
       <section className="bg-cream py-12 text-ink lg:py-16">
+        {enquiryTargetCourse ? (
+          <div className="section-container max-w-2xl">
+            <div className="rounded-[20px] border border-ink/15 bg-white p-8 text-center shadow-soft">
+              <span className="kicker">Enquiry only</span>
+              <h2 className="mt-2 font-display text-2xl font-extrabold text-ink sm:text-3xl">
+                {enquiryTargetCourse.title}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-ink-700 sm:text-base">
+                Online payment is not available for this course. Please send an enquiry and our care team will share fee and enrolment details.
+              </p>
+              <Link
+                to={`/contact?course=${encodeURIComponent(enquiryTargetCourse.slug)}&region=india`}
+                className="btn-primary mt-6"
+              >
+                Enquire Now
+              </Link>
+            </div>
+          </div>
+        ) : (
         <div className="section-container grid gap-10 lg:grid-cols-12 lg:gap-12">
           <form onSubmit={handleProceedToPayment} className="divide-y divide-ink/15 border-t border-ink/15 lg:col-span-8">
             {!razorpayConfigured && (
@@ -487,7 +615,7 @@ export function BookingPage() {
                   >
                     {categoryServices.map((svc) => (
                       <option key={svc.id} value={svc.id}>
-                        {svc.title} (₹{svc.fee_inr})
+                        {svc.title} (₹{svc.fee_inr.toLocaleString('en-IN')})
                       </option>
                     ))}
                   </select>
@@ -599,7 +727,7 @@ export function BookingPage() {
               </div>
             </div>
 
-            {/* Step 3: Conditional Intake Fields (AHL Case File / Guardian / Corporate) */}
+            {/* Step 3: Conditional Intake Fields (Case File / Guardian / Corporate) */}
             {(category === 'ayurveda' ||
               activeService?.requires_health_form ||
               activeService?.requires_guardian_consent ||
@@ -609,7 +737,7 @@ export function BookingPage() {
                   <span className="font-display text-2xl font-extrabold text-navy sm:text-3xl">03</span>
                   <FileHeart className="h-5 w-5 text-emerald" />
                   <h2 className="font-display text-2xl font-extrabold text-ink sm:text-3xl">
-                    {settings.brand_short_code} Case File &amp; Program Intake
+                    Case File &amp; Program Intake
                   </h2>
                 </div>
 
@@ -681,7 +809,7 @@ export function BookingPage() {
                         onChange={(e) => setIsFirstTimePrakriti(e.target.checked)}
                         className="h-4 w-4 rounded border-ink/30"
                       />
-                      <span>Include first-time Prakriti analysis context in my AHL case file</span>
+                      <span>Include first-time Prakriti analysis context in my case file</span>
                     </label>
 
                     {isFirstTimePrakriti && (
@@ -779,15 +907,47 @@ export function BookingPage() {
                 </span>
               </label>
 
+              {isFollowUpSelected && followUpEligibility && (
+                <div
+                  className={`mt-5 rounded-[16px] border px-4 py-3 text-xs leading-relaxed sm:text-sm ${
+                    followUpEligibility.eligible
+                      ? 'border-emerald/35 bg-emerald-50 text-ink'
+                      : 'border-ink/15 bg-sand/50 text-ink-700'
+                  }`}
+                >
+                  {followUpEligibility.checking ? (
+                    <span>Checking follow-up eligibility from your earlier completed first consultation...</span>
+                  ) : followUpEligibility.eligible ? (
+                    <span>
+                      <strong>Eligible for free follow-up (₹0):</strong> Verified completed first consultation on{' '}
+                      {followUpEligibility.firstConsultationDate}. Free follow-up valid until{' '}
+                      {followUpEligibility.freeUntilDate}.
+                    </span>
+                  ) : followUpEligibility.reason === 'expired' ? (
+                    <span>
+                      Your earlier completed first consultation ({followUpEligibility.firstConsultationDate}) was over 1 month ago. Follow-up fee: <strong>₹{activeService?.fee_inr.toLocaleString('en-IN')}</strong>.
+                    </span>
+                  ) : (
+                    <span>
+                      No completed first consultation found for this email or phone number. Free follow-ups require a completed first consultation within the past 1 month. Standard follow-up fee: <strong>₹{activeService?.fee_inr.toLocaleString('en-IN')}</strong>.
+                    </span>
+                  )}
+                </div>
+              )}
+
               <button
                 type="submit"
-                disabled={processing || !activeService}
+                disabled={processing || !activeService || Boolean(isFollowUpSelected && followUpEligibility?.checking)}
                 className="btn-primary mt-6 w-full py-4 text-base"
               >
                 <CreditCard className="h-5 w-5" />
                 {processing
-                  ? 'Initiating Secure Razorpay Order...'
-                  : `Proceed to Payment · ₹${activeService ? activeService.fee_inr.toLocaleString('en-IN') : '0'}`}
+                  ? effectiveFeeInr === 0 && isFollowUpSelected
+                    ? 'Confirming Free Follow-Up...'
+                    : 'Initiating Secure Razorpay Order...'
+                  : isFollowUpSelected && effectiveFeeInr === 0
+                    ? 'Confirm Free Follow-Up · ₹0'
+                    : `Proceed to Payment · ₹${activeService ? effectiveFeeInr.toLocaleString('en-IN') : '0'}`}
               </button>
             </div>
           </form>
@@ -809,11 +969,13 @@ export function BookingPage() {
                   />
                   <div>
                     <div className="text-[12px] font-bold uppercase tracking-[0.12em] text-saffron">
-                      {category === 'ayurveda'
-                        ? 'Ayurveda Consultation'
-                        : category === 'yoga'
-                          ? 'Live Yoga Session'
-                          : 'Course / Masterclass'}
+                      {isAyurvedaConsultation
+                        ? 'One-to-one Video Consultation'
+                        : category === 'ayurveda'
+                          ? 'Ayurveda Consultation'
+                          : category === 'yoga'
+                            ? 'Live Yoga Session'
+                            : 'Course / Masterclass'}
                     </div>
                     <h3 className="mt-1 font-display text-2xl font-extrabold text-cream">
                       {activeService.title}
@@ -821,11 +983,35 @@ export function BookingPage() {
                     <p className="mt-1 text-xs text-cream/75">{activeService.duration_label}</p>
                   </div>
 
+                  {isAyurvedaConsultation && (
+                    <div className="rounded-[16px] border border-amber/30 bg-ink-900/90 p-3.5 text-xs text-cream/90">
+                      <ul className="space-y-1">
+                        <li className="flex justify-between">
+                          <span className="text-cream/75">First consultation</span>
+                          <span className="font-bold text-saffron">₹1,500</span>
+                        </li>
+                        <li className="flex justify-between">
+                          <span className="text-cream/75">Follow-up within 1 month</span>
+                          <span className="font-bold text-emerald-200">free</span>
+                        </li>
+                        <li className="flex justify-between">
+                          <span className="text-cream/75">Follow-up after 1 month</span>
+                          <span className="font-bold text-saffron">₹800</span>
+                        </li>
+                      </ul>
+                      <p className="mt-2 border-t border-cream/10 pt-2 text-[11px] italic text-cream/75">
+                        No follow-up fee within 1 month of your first consultation.
+                      </p>
+                    </div>
+                  )}
+
                   <div className="space-y-2 border-y border-cream/15 py-4 text-xs text-cream">
                     <div className="flex justify-between">
                       <span className="text-cream/70">Billing</span>
                       <span className="font-bold uppercase">
-                        {activeService.billing_type.replace('_', ' ')}
+                        {isFollowUpSelected && effectiveFeeInr === 0
+                          ? 'FREE FOLLOW-UP'
+                          : activeService.billing_type.replace('_', ' ')}
                       </span>
                     </div>
                     {activeService.schedule_summary && (
@@ -836,7 +1022,11 @@ export function BookingPage() {
                     )}
                     <div className="flex justify-between pt-2 text-base font-extrabold text-saffron">
                       <span>Applicable Fee</span>
-                      <span>₹{activeService.fee_inr.toLocaleString('en-IN')} INR</span>
+                      <span>
+                        {isFollowUpSelected && effectiveFeeInr === 0
+                          ? '₹0 (Free)'
+                          : `₹${effectiveFeeInr.toLocaleString('en-IN')} INR`}
+                      </span>
                     </div>
                   </div>
 
@@ -853,6 +1043,7 @@ export function BookingPage() {
             </div>
           </aside>
         </div>
+        )}
       </section>
     </PageTransition>
   );

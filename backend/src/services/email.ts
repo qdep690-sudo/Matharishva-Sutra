@@ -111,8 +111,17 @@ export function buildBrandedEmailHtml(params: {
   <body style="margin:0;padding:24px;background:#f4efe6;font-family:'Segoe UI',Arial,sans-serif;color:#1b2e24;">
     <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #dfd8ca;border-radius:14px;overflow:hidden;">
       <div style="background:#1c3d2d;color:#f8f5ef;padding:22px 28px;">
-        <div style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#b8ccb8;margin-bottom:4px;">${params.shortCode} · Holistic Healthcare</div>
-        <div style="font-size:22px;font-weight:600;">${params.brandName}</div>
+        <table role="presentation" style="border-collapse:collapse;">
+          <tr>
+            <td style="padding-right:12px;vertical-align:middle;">
+              <img src="${env.frontendUrl.replace(/\/$/, '')}/logo-badge.png" alt="Matharishva Sutra logo" width="44" height="44" style="display:block;width:44px;height:44px;border-radius:9999px;border:0;" />
+            </td>
+            <td style="vertical-align:middle;">
+              <div style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#b8ccb8;margin-bottom:2px;">${params.shortCode} · Holistic Healthcare</div>
+              <div style="font-size:22px;font-weight:600;line-height:1.15;">${params.brandName}</div>
+            </td>
+          </tr>
+        </table>
       </div>
       <div style="padding:28px;">
         <h2 style="margin:0 0 10px;font-size:20px;color:#1c3d2d;">${params.heading}</h2>
