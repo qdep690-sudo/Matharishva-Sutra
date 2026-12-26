@@ -907,8 +907,7 @@ export function PrakritiPage() {
                   {/* Slim Ivory Strip Under Buttons */}
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-[16px] bg-ivory px-4 py-3 text-xs font-medium text-forest sm:text-sm">
                     <span>
-                      Share this educational reflection with an Ayurveda physician inside your{' '}
-                      {settings.brand_short_code} digital case file.
+                      Share this educational reflection with an Ayurveda physician inside your digital case file.
                     </span>
                   </div>
                 </FadeUp>

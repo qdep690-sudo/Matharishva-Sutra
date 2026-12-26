@@ -8,6 +8,8 @@ import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { SiteProvider } from './context/SiteContext';
 import { AboutPage } from './pages/AboutPage';
 import { AyurvedaPage } from './pages/AyurvedaPage';
+import { BlogPage } from './pages/BlogPage';
+import { BlogPostPage } from './pages/BlogPostPage';
 import { BookingPage } from './pages/BookingPage';
 import { ContactPage } from './pages/ContactPage';
 import { CoursesPage } from './pages/CoursesPage';
@@ -19,10 +21,11 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
+    if (hash) return;
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [pathname]);
+  }, [pathname, hash]);
   return null;
 }
 
@@ -62,10 +65,12 @@ function AppRoutes() {
           <Route path="/prakriti" element={<PrakritiPage />} />
           <Route path="/courses" element={<CoursesPage />} />
           <Route path="/workshops" element={<WorkshopsPage />} />
+          <Route path="/blog" element={<BlogPage />} />
+          <Route path="/blog/:slug" element={<BlogPostPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/book" element={<BookingPage />} />
-          <Route path="/blogs" element={<Navigate to="/" replace />} />
-          <Route path="/blogs/*" element={<Navigate to="/" replace />} />
+          <Route path="/blogs" element={<Navigate to="/blog" replace />} />
+          <Route path="/blogs/*" element={<Navigate to="/blog" replace />} />
           <Route path="/journal" element={<Navigate to="/" replace />} />
           <Route path="/community" element={<Navigate to="/" replace />} />
           <Route path="/community/*" element={<Navigate to="/" replace />} />

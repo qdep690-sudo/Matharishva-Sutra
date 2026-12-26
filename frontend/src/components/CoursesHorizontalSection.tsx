@@ -4,6 +4,14 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  enrichCourseMeta,
+  formatCoursePrice,
+  getCoursePrice,
+  hasYogaFeeOption,
+  isEnquiryCourse,
+  isMonthlyCourseFee,
+} from '../data/nonMedicalCourseMeta';
 import { ServiceItem } from '../types';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -13,14 +21,14 @@ interface CoursesHorizontalSectionProps {
   totalCourseCount: number;
 }
 
-const SHORT_TITLES = [
-  'BAMS Case-Taking',
-  'Prakriti & Daily Living',
-  'Posture & Alignment',
-];
+const SHORT_TITLES_BY_SLUG: Record<string, string> = {
+  'ayurveda-for-bams-students': 'BAMS Case-Taking',
+  'dinacharya-gut-health-metabolism': 'Gut Health & Metabolism',
+  'dinacharya-better-skin-health': 'Better Skin Health',
+};
 
-function getShortTitle(course: ServiceItem, idx: number): string {
-  if (SHORT_TITLES[idx]) return SHORT_TITLES[idx];
+function getShortTitle(course: ServiceItem): string {
+  if (SHORT_TITLES_BY_SLUG[course.slug]) return SHORT_TITLES_BY_SLUG[course.slug];
   return course.title.trim().split(/\s+/).slice(0, 4).join(' ');
 }
 
@@ -123,6 +131,18 @@ export function CoursesHorizontalSection({
   };
 
   if (!activeCourse) return null;
+  const enrichedActive = enrichCourseMeta(activeCourse);
+  const activeIsEnquiry = isEnquiryCourse(enrichedActive);
+  const activePriceLabel = activeIsEnquiry
+    ? formatCoursePrice(
+        getCoursePrice(enrichedActive, 'india', 'only'),
+        'india',
+        isMonthlyCourseFee(enrichedActive)
+      )
+    : `₹${enrichedActive.fee_inr.toLocaleString('en-IN')}`;
+  const activeHref = activeIsEnquiry
+    ? `/contact?course=${encodeURIComponent(enrichedActive.slug)}&region=india${hasYogaFeeOption(enrichedActive) ? '&yoga=only' : ''}`
+    : `/book?category=course&service=${enrichedActive.slug}`;
 
   return (
     <section
@@ -161,7 +181,7 @@ export function CoursesHorizontalSection({
           <div className="space-y-2 lg:space-y-3" role="tablist" aria-label="Featured courses">
             {courseServices.map((course, idx) => {
               const isActive = idx === safeIdx;
-              const shortTitle = getShortTitle(course, idx);
+              const shortTitle = getShortTitle(course);
               const num = String(idx + 1).padStart(2, '0');
 
               return (
@@ -215,13 +235,13 @@ export function CoursesHorizontalSection({
 
                 <div className="flex shrink-0 items-center gap-5">
                   <span className="font-display text-2xl font-extrabold text-turmeric lg:text-3xl">
-                    ₹{activeCourse.fee_inr.toLocaleString('en-IN')}
+                    {activePriceLabel}
                   </span>
                   <Link
-                    to={`/book?category=course&service=${activeCourse.slug}`}
+                    to={activeHref}
                     className="btn-primary px-6 py-3 text-sm lg:text-base"
                   >
-                    View course <ArrowRight className="h-4 w-4" />
+                    {activeIsEnquiry ? 'Enquire Now' : 'View course'} <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
               </motion.div>
@@ -261,7 +281,7 @@ export function CoursesHorizontalSection({
                 >
                   <img
                     src={activeCourse.image_url || '/images/course-yoga-props.jpg'}
-                    alt={getShortTitle(activeCourse, safeIdx)}
+                    alt={getShortTitle(activeCourse)}
                     className="h-full w-full object-cover"
                   />
                   <div
@@ -293,7 +313,7 @@ export function CoursesHorizontalSection({
       <div className="section-container hidden w-full shrink-0 md:block">
         <div className="flex items-center justify-between gap-4 pb-2 text-xs font-bold uppercase tracking-[0.12em]">
           <span className="text-ivory/65">
-            {String(safeIdx + 1).padStart(2, '0')} · {getShortTitle(activeCourse, safeIdx)}
+            {String(safeIdx + 1).padStart(2, '0')} · {getShortTitle(activeCourse)}
           </span>
           <span className="text-turmeric">
             {String(safeIdx + 1).padStart(2, '0')} / {String(totalSlides).padStart(2, '0')}
@@ -342,7 +362,7 @@ export function CoursesHorizontalSection({
               >
                 <img
                   src={activeCourse.image_url || '/images/course-yoga-props.jpg'}
-                  alt={getShortTitle(activeCourse, safeIdx)}
+                  alt={getShortTitle(activeCourse)}
                   className="h-full w-full object-cover"
                 />
                 <div
@@ -392,20 +412,20 @@ export function CoursesHorizontalSection({
             className="mt-5 text-center"
           >
             <h3 className="font-display text-3xl font-extrabold leading-tight text-ivory">
-              {getShortTitle(activeCourse, safeIdx)}
+              {getShortTitle(activeCourse)}
             </h3>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ivory/85">
               {getOneLineDesc(activeCourse.short_description, 12)}
             </p>
             <div className="mt-5 flex items-center justify-center gap-5">
               <span className="font-display text-2xl font-extrabold text-turmeric">
-                ₹{activeCourse.fee_inr.toLocaleString('en-IN')}
+                {activePriceLabel}
               </span>
               <Link
-                to={`/book?category=course&service=${activeCourse.slug}`}
+                to={activeHref}
                 className="btn-primary px-6 py-3 text-sm"
               >
-                View course <ArrowRight className="h-4 w-4" />
+                {activeIsEnquiry ? 'Enquire Now' : 'View course'} <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </motion.div>

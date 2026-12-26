@@ -39,7 +39,29 @@ publicRouter.get('/services', async (req, res, next) => {
   try {
     const category = typeof req.query.category === 'string' ? req.query.category : null;
     const params: unknown[] = [];
-    let where = 'WHERE s.is_active = TRUE';
+    let where = `WHERE s.is_active = TRUE
+      AND NOT (
+        s.category = 'course'
+        AND (
+          s.slug IN (
+            'ayurveda-for-non-medical-students',
+            'classical-yoga-techniques',
+            'pranayama-meditation-mastery'
+          )
+          OR (
+            s.sub_category IN ('non_medical', 'yoga_techniques', 'pranayama')
+            AND s.slug NOT IN (
+              'dinacharya-gut-health-metabolism',
+              'dinacharya-better-skin-health',
+              'eating-and-drinking-etiquettes-ayurveda',
+              'cooking-the-ayurveda-way',
+              'busy-life-find-calm-ayurveda-yoga',
+              'ayurveda-yoga-menopausal-disturbances',
+              '21-day-challenge-ayurveda-lifestyle'
+            )
+          )
+        )
+      )`;
     if (category && ['ayurveda', 'yoga', 'course'].includes(category)) {
       params.push(category);
       where += ` AND s.category = $${params.length}`;

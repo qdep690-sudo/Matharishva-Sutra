@@ -33,6 +33,14 @@
   --shadow-card: 0 8px 26px -8px rgba(12, 24, 48, 0.16);
 }
 
+@font-face {
+  font-family: 'Samarkan';
+  src: url('/fonts/samarkan.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   html {
     scroll-behavior: auto;
@@ -89,6 +97,18 @@
 
   .heading-accent {
     @apply font-accent italic font-semibold text-terracotta;
+  }
+
+  .font-devanagari {
+    font-family: 'Noto Serif Devanagari', Georgia, serif;
+  }
+
+  .font-kannada {
+    font-family: 'Noto Serif Kannada', Georgia, serif;
+  }
+
+  .font-brand {
+    font-family: 'Samarkan', Georgia, serif;
   }
 
   .dark-section-bg {

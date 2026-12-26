@@ -1,5 +1,5 @@
 -- ==============================================================================
--- PranaVeda AHL — PostgreSQL / Supabase Schema
+-- Matharishva Sutra — PostgreSQL / Supabase Schema
 -- ==============================================================================
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- 2. Configurable Site Settings (single-row config table)
 CREATE TABLE IF NOT EXISTS site_settings (
   id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-  brand_name VARCHAR(150) NOT NULL DEFAULT 'PranaVeda AHL',
+  brand_name VARCHAR(150) NOT NULL DEFAULT 'Matharishva Sutra',
   brand_short_code VARCHAR(20) NOT NULL DEFAULT 'AHL',
   tagline VARCHAR(300) NOT NULL DEFAULT 'Integrative Ayurveda, Live Yoga & Holistic Healthcare',
   support_email VARCHAR(255) NOT NULL DEFAULT 'care@yourdomain.com',
@@ -80,6 +80,11 @@ CREATE TABLE IF NOT EXISTS services (
 );
 
 CREATE INDEX IF NOT EXISTS idx_services_category_active ON services(category, is_active);
+
+-- Non-destructive multi-currency & optional yoga add-on pricing columns
+ALTER TABLE services ADD COLUMN IF NOT EXISTS fee_with_yoga_inr INTEGER CHECK (fee_with_yoga_inr IS NULL OR fee_with_yoga_inr >= 0);
+ALTER TABLE services ADD COLUMN IF NOT EXISTS fee_sek INTEGER CHECK (fee_sek IS NULL OR fee_sek >= 0);
+ALTER TABLE services ADD COLUMN IF NOT EXISTS fee_with_yoga_sek INTEGER CHECK (fee_with_yoga_sek IS NULL OR fee_with_yoga_sek >= 0);
 
 -- 5. Availability Slots (for Consultations & Personal Sessions)
 CREATE TABLE IF NOT EXISTS availability_slots (

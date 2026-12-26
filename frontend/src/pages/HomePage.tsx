@@ -9,7 +9,7 @@ import { FinalCtaSection } from '../components/FinalCtaSection';
 import { DarkSectionTopArch, HomeFlowEffects } from '../components/HomeFlowEffects';
 import { LiveYogaTwistSection } from '../components/LiveYogaTwistSection';
 import { PrakritiAccordionSection } from '../components/PrakritiAccordionSection';
-import { SuryaHeroSequence } from '../components/SuryaHeroSequence';
+import { TridoshaYogiHero } from '../components/TridoshaYogiHero';
 import { UpcomingWorkshopsSection } from '../components/UpcomingWorkshopsSection';
 import { useSite } from '../context/SiteContext';
 import { FALLBACK_EVENTS } from '../data/seedFallback';
@@ -22,6 +22,19 @@ export function HomePage() {
   const { settings, services } = useSite();
   const heroTriggerRef = useRef<HTMLElement>(null);
   const [events, setEvents] = useState<EventItem[]>(FALLBACK_EVENTS);
+  const [prefersReduced, setPrefersReduced] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => setPrefersReduced(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     apiRequest<{ events: EventItem[] }>('/public/events')
@@ -79,15 +92,14 @@ export function HomePage() {
     <div className="bg-cream text-ink overflow-x-clip">
       <HomeFlowEffects />
 
-      {/* 1. HERO */}
+      {/* 1. HERO: Interactive Tridosha Meditating Yogi */}
       <section
         id="hero-section"
         ref={heroTriggerRef}
-        data-nav="light"
-        className="relative z-10 h-[380svh] w-full md:h-[600vh]"
-        aria-label="Surya Namaskar Opening Experience"
+        className={`relative z-10 w-full ${prefersReduced ? 'min-h-[100svh]' : 'h-[360svh] md:h-[420vh]'}`}
+        aria-label="The Tridosha Journey interactive meditating yogi"
       >
-        <SuryaHeroSequence triggerRef={heroTriggerRef} />
+        <TridoshaYogiHero triggerRef={heroTriggerRef} />
       </section>
 
       {/* 2. SLIM MARQUEE STRIP */}

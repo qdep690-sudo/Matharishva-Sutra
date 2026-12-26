@@ -19,9 +19,9 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-6 sm:gap-8 lg:grid-cols-4 lg:gap-10">
           <div className="col-span-2 space-y-3 lg:col-span-1">
             <div className="flex items-center gap-3">
-              <BrandLogo shortCode={settings.brand_short_code} className="h-10 w-10 bg-forest-2" />
+              <BrandLogo shortCode={settings.brand_short_code} />
               <div>
-                <div className="font-display text-lg font-extrabold text-ivory">
+                <div className="font-brand text-2xl font-normal leading-tight tracking-normal text-ivory">
                   {settings.brand_name}
                 </div>
                 <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-turmeric">
@@ -41,6 +41,7 @@ export function Footer() {
               <li><Link to="/about" className="inline-block transition-colors hover:text-gold">About</Link></li>
               <li><Link to="/ayurveda" className="inline-block transition-colors hover:text-gold">Ayurveda</Link></li>
               <li><Link to="/yoga" className="inline-block transition-colors hover:text-gold">Live Yoga</Link></li>
+              <li><Link to="/blog" className="inline-block transition-colors hover:text-gold">Blog</Link></li>
             </ul>
           </div>
 

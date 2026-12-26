@@ -14,6 +14,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
+import { LatestCategoryPosts } from '../components/BlogSection';
 import { FadeUp, PageHeroBanner, PageTransition } from '../components/MotionPrimitives';
 import { useSite } from '../context/SiteContext';
 
@@ -94,7 +95,7 @@ export function AyurvedaPage() {
         rowValue: 'Agni, Sleep, Medications & Allergies',
         icon: FileText,
         title: 'Prescriptions Sent to WhatsApp & Email',
-        desc: `Your physician updates your ${settings.brand_short_code} case file and dispatches your care plan & dietary guidance directly to your registered WhatsApp & Email.`,
+        desc: 'Your physician updates your case file and dispatches your care plan & dietary guidance directly to your registered WhatsApp & Email.',
       },
       {
         num: '04',
@@ -152,7 +153,7 @@ export function AyurvedaPage() {
       <div className="rounded-[20px] bg-ivory p-6 text-forest shadow-soft sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-forest/15 pb-4">
           <div className="flex items-center gap-3">
-            <BrandLogo shortCode={settings.brand_short_code} className="h-10 w-10 bg-forest" />
+            <BrandLogo shortCode={settings.brand_short_code} />
             <div>
               <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-clay">
                 {settings.brand_short_code} Patient Record
@@ -320,7 +321,10 @@ export function AyurvedaPage() {
                   {/* Right: Title, Short Description, Chips, Fee Pill & CTA */}
                   <div className="lg:col-span-7">
                     <span className="inline-block rounded-full bg-sage/60 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-forest">
-                      {currentPathway.service.audience_tag || currentPathway.label}
+                      {(currentPathway.service.slug === 'initial-ayurveda-consultation' ||
+                        currentPathway.service.slug === 'follow-up-ayurveda-consultation')
+                        ? 'One-to-one Video Consultation'
+                        : currentPathway.service.audience_tag || currentPathway.label}
                     </span>
 
                     <h3 className="mt-3 font-display text-2xl font-extrabold text-forest sm:text-4xl">
@@ -343,9 +347,32 @@ export function AyurvedaPage() {
                       ))}
                     </div>
 
+                    {(currentPathway.service.slug === 'initial-ayurveda-consultation' ||
+                      currentPathway.service.slug === 'follow-up-ayurveda-consultation') && (
+                      <div className="mt-5 max-w-md rounded-[18px] border border-forest/15 bg-white p-4 text-xs text-forest sm:text-sm">
+                        <ul className="space-y-1.5">
+                          <li className="flex justify-between gap-4">
+                            <span className="text-forest/75">First consultation</span>
+                            <span className="font-extrabold">₹1,500</span>
+                          </li>
+                          <li className="flex justify-between gap-4">
+                            <span className="text-forest/75">Follow-up within 1 month</span>
+                            <span className="font-extrabold text-emerald">free</span>
+                          </li>
+                          <li className="flex justify-between gap-4">
+                            <span className="text-forest/75">Follow-up after 1 month</span>
+                            <span className="font-extrabold">₹800</span>
+                          </li>
+                        </ul>
+                        <p className="mt-2.5 border-t border-forest/10 pt-2 text-xs italic text-forest/75">
+                          No follow-up fee within 1 month of your first consultation.
+                        </p>
+                      </div>
+                    )}
+
                     <div className="mt-7 flex flex-wrap items-center gap-4 border-t border-forest/10 pt-6">
                       <span className="inline-flex items-center rounded-full bg-turmeric px-4 py-2 text-sm font-extrabold text-forest shadow-card">
-                        Fee ₹{currentPathway.service.fee_inr}
+                        Fee ₹{currentPathway.service.fee_inr.toLocaleString('en-IN')}
                       </span>
                       <Link
                         to={`/book?category=ayurveda&service=${currentPathway.service.slug}`}
@@ -529,6 +556,8 @@ export function AyurvedaPage() {
           </div>
         </section>
       )}
+
+      <LatestCategoryPosts category="Ayurveda" />
     </PageTransition>
   );
 }

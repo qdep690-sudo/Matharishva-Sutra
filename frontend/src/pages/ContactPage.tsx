@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   FadeUp,
   PageHeroBanner,
@@ -7,10 +8,32 @@ import {
   ParallaxImage,
 } from '../components/MotionPrimitives';
 import { useSite } from '../context/SiteContext';
+import {
+  enrichCourseMeta,
+  formatCoursePrice,
+  getCoursePrice,
+  hasYogaFeeOption,
+  isEnquiryCourse,
+  isLegacyNonMedicalCourse,
+  isMonthlyCourseFee,
+  PricingRegion,
+  YogaChoice,
+} from '../data/nonMedicalCourseMeta';
+import {
+  formatYogaSessionPrice,
+  resolveEnquiryYogaCard,
+  YogaPricingRegion,
+} from '../data/yogaSessionsPricing';
 import { apiRequest } from '../lib/api';
 
 export function ContactPage() {
-  const { settings } = useSite();
+  const { settings, services } = useSite();
+  const [searchParams] = useSearchParams();
+  const courseSlug = searchParams.get('course');
+  const yogaSessionSlug = searchParams.get('yogaSession');
+  const durationParam = searchParams.get('duration');
+  const regionParam = searchParams.get('region');
+  const yogaParam = searchParams.get('yoga');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -19,6 +42,70 @@ export function ContactPage() {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!courseSlug) return;
+    const rawMatch = services.find(
+      (s) =>
+        s.category === 'course' &&
+        s.slug === courseSlug &&
+        !isLegacyNonMedicalCourse(s)
+    );
+    if (!rawMatch) return;
+    const matched = enrichCourseMeta(rawMatch);
+    setInterestedIn('Courses & BAMS tracks');
+    const details: string[] = [];
+    if (isEnquiryCourse(matched)) {
+      const region: PricingRegion = regionParam === 'sweden' ? 'sweden' : 'india';
+      const hasYoga = hasYogaFeeOption(matched);
+      const yoga: YogaChoice = hasYoga && yogaParam === 'with_yoga' ? 'with_yoga' : 'only';
+      const priceLabel = formatCoursePrice(
+        getCoursePrice(matched, region, yoga),
+        region,
+        isMonthlyCourseFee(matched)
+      );
+      details.push(`Region: ${region === 'sweden' ? 'Sweden (SEK)' : 'India (₹)'}`);
+      if (hasYoga) {
+        details.push(`Option: ${yoga === 'with_yoga' ? 'With Yoga' : 'Programme only'}`);
+      }
+      details.push(`Fee: ${priceLabel}`);
+    }
+    const prefillMessage =
+      details.length > 0
+        ? `I would like to enquire about the course "${matched.title}" (${details.join(', ')}).`
+        : `I would like to enquire about the course "${matched.title}".`;
+    setMessage((prev) => (prev.trim() ? prev : prefillMessage));
+  }, [courseSlug, regionParam, yogaParam, services]);
+
+  useEffect(() => {
+    if (!yogaSessionSlug) return;
+    const region: YogaPricingRegion = regionParam === 'sweden' ? 'sweden' : 'india';
+    const yogaServices = services.filter((s) => s.category === 'yoga');
+    const resolved = resolveEnquiryYogaCard(yogaSessionSlug, yogaServices, region);
+    if (!resolved) return;
+
+    const { card, title, options } = resolved;
+    const option =
+      (durationParam
+        ? options.find((opt) => opt.duration.toLowerCase() === durationParam.toLowerCase())
+        : undefined) || options[0] || null;
+
+    const regionLabel = region === 'sweden' ? 'Sweden (SEK)' : 'India (₹)';
+    const details: string[] = [`Region: ${regionLabel}`];
+    if (option) {
+      details.push(`Duration: ${option.duration}`);
+      details.push(`Frequency: ${option.classesLabel}`);
+      const feeText = formatYogaSessionPrice(option, region);
+      details.push(card.feeLabelOverride ? `${card.feeLabelOverride}: ${feeText}` : `Fee: ${feeText}`);
+    } else {
+      details.push('Fee: Fee on enquiry');
+    }
+
+    const prefillMessage = `I would like to enquire about the live yoga session "${title}" (${details.join(', ')}).`;
+
+    setInterestedIn('Live Yoga sessions');
+    setMessage((prev) => (prev.trim() ? prev : prefillMessage));
+  }, [yogaSessionSlug, regionParam, durationParam, services]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

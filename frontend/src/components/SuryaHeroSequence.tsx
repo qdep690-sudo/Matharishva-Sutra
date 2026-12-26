@@ -8,6 +8,10 @@ gsap.registerPlugin(ScrollTrigger);
 
 interface SuryaHeroSequenceProps {
   triggerRef: React.RefObject<HTMLElement | null>;
+  ctaLabel?: string;
+  onCtaClick?: () => void;
+  skipLabel?: string;
+  onSkipClick?: () => void;
 }
 
 const DESKTOP_BASE = '/hero/seq/frames/';
@@ -175,7 +179,13 @@ function getPoseIndex(p: number): number {
 const GRAIN_DATA_URI =
   "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E\")";
 
-export function SuryaHeroSequence({ triggerRef }: SuryaHeroSequenceProps) {
+export function SuryaHeroSequence({
+  triggerRef,
+  ctaLabel,
+  onCtaClick,
+  skipLabel,
+  onSkipClick,
+}: SuryaHeroSequenceProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasBoxRef = useRef<HTMLDivElement>(null);
@@ -1204,12 +1214,22 @@ export function SuryaHeroSequence({ triggerRef }: SuryaHeroSequenceProps) {
             ref={introCtaRef}
             className="mt-4 will-change-[transform,opacity,clip-path] md:mt-7"
           >
-            <Link
-              to="/book"
-              className="btn-primary px-5 py-2.5 text-sm shadow-soft md:px-7 md:py-3.5 md:text-base"
-            >
-              Begin Your Journey <ArrowRight className="h-4 w-4" />
-            </Link>
+            {onCtaClick ? (
+              <button
+                type="button"
+                onClick={onCtaClick}
+                className="btn-primary px-5 py-2.5 text-sm shadow-soft md:px-7 md:py-3.5 md:text-base"
+              >
+                {ctaLabel || 'Explore Sessions & Fees'} <ArrowRight className="h-4 w-4" />
+              </button>
+            ) : (
+              <Link
+                to="/book"
+                className="btn-primary px-5 py-2.5 text-sm shadow-soft md:px-7 md:py-3.5 md:text-base"
+              >
+                {ctaLabel || 'Begin Your Journey'} <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -1240,8 +1260,8 @@ export function SuryaHeroSequence({ triggerRef }: SuryaHeroSequenceProps) {
           style={{ opacity: 0 }}
         >
           {/* Desktop lower-left: 01 / 12 + Fraunces Sanskrit name + amber caps meaning */}
-          {/* Mobile bottom: pose name & number */}
-          <div className="absolute bottom-6 left-5 right-20 md:bottom-11 md:left-10 md:right-auto md:max-w-[460px] lg:left-14 lg:max-w-[540px]">
+          {/* Mobile bottom: pose name & number (cleared above Skip pill) */}
+          <div className="absolute bottom-14 left-5 right-5 md:bottom-11 md:left-10 md:right-auto md:max-w-[460px] lg:left-14 lg:max-w-[540px]">
             <div ref={poseMaskRef} className="will-change-[transform,opacity,clip-path]">
               <div className="font-accent text-xs font-light tracking-[0.18em] text-amber-light/80 md:text-base">
                 {poseNumber} / 12
@@ -1349,13 +1369,25 @@ export function SuryaHeroSequence({ triggerRef }: SuryaHeroSequenceProps) {
       {!prefersReduced && (
         <div
           ref={endStatementRef}
-          className="pointer-events-none absolute inset-x-6 bottom-8 z-20 flex justify-center will-change-[transform,opacity] md:bottom-11"
+          className="pointer-events-none absolute inset-x-6 bottom-16 z-20 flex justify-center will-change-[transform,opacity] md:bottom-12"
           style={{ opacity: 0 }}
         >
           <p className="font-accent text-center text-2xl font-light tracking-[-0.01em] text-cream md:text-4xl">
             Breathe. <span className="italic text-amber">Move.</span> Heal.
           </p>
         </div>
+      )}
+
+      {/* ALWAYS-VISIBLE SKIP BUTTON (mobile & desktop) */}
+      {onSkipClick && (
+        <button
+          type="button"
+          onClick={onSkipClick}
+          className="absolute bottom-3 right-3 z-30 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber/50 bg-night/85 px-3 py-1.5 text-[11px] font-bold text-cream shadow-card backdrop-blur-sm transition-colors hover:bg-amber hover:text-night focus:outline-none focus-visible:ring-2 focus-visible:ring-amber sm:bottom-4 sm:right-6 sm:px-3.5 sm:py-2 sm:text-xs"
+        >
+          {skipLabel || 'Skip to sessions & fees'}
+          <span aria-hidden="true">↓</span>
+        </button>
       )}
 
       {/* MINIMAL LOADER */}

@@ -1,8 +1,8 @@
-# PranaVeda AHL
+# Matharishva Sutra
 
 Ayurveda, Yoga and Care website.
 
----
+--
 
 ## Features
 
@@ -17,7 +17,7 @@ Ayurveda, Yoga and Care website.
 
 ## Tech Stack
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, React Router DOM, GSAP (ScrollTrigger), Lenis, Framer Motion, Lucide React
+- **Frontend:React 19, TypeScript, Vite, Tailwind CSS, React Router DOM, GSAP (ScrollTrigger), Lenis, Framer Motion, Lucide React
 - **Backend:** Node.js, Express, TypeScript (`tsx`), PostgreSQL (`pg`), `zod`, `jsonwebtoken`, `bcryptjs`, `helmet`, `cors`, `express-rate-limit`, `node-cron`, `dotenv`
 - **Payments & Notifications:** Razorpay (Checkout & Webhooks), Meta WhatsApp Business Cloud API, Brevo Transactional Email API
 - **Deployment:** Vercel (`vercel.json` + `api/index.ts` serverless entry)
@@ -220,4 +220,4 @@ To rebuild the frame sequences from source video:
 
 Made by [Linqway Techniks Pvt. Ltd](https://linqway.com)
 
-© 2026 PranaVeda AHL. All rights reserved.
+© 2026 Matharishva Sutra. All rights reserved.

@@ -357,7 +357,7 @@ export function AdminDashboardPage() {
       {/* Sidebar */}
       <aside className="w-full shrink-0 border-b border-ink/10 bg-ink p-5 text-cream lg:min-h-screen lg:w-72 lg:border-b-0 lg:border-r">
         <div className="flex items-center gap-3 pb-6 border-b border-ink">
-          <BrandLogo shortCode={siteSettings?.brand_short_code || 'AHL'} className="bg-ink-800" />
+          <BrandLogo shortCode={siteSettings?.brand_short_code || 'AHL'} />
           <div>
             <div className="font-display text-lg font-bold">{siteSettings?.brand_name || 'AHL Admin'}</div>
             <div className="text-[11px] text-cream/75">Operations Portal</div>
@@ -1014,7 +1014,7 @@ export function AdminDashboardPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold">Case File Short Code (e.g. AHL)</label>
+                <label className="mb-1 block text-xs font-semibold">Case File Short Code (e.g. MS)</label>
                 <input
                   value={siteSettings.brand_short_code}
                   onChange={(e) =>

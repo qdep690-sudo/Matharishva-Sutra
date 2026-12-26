@@ -14,7 +14,7 @@ interface SiteContextValue {
 }
 
 const defaultSettings: SiteSettings = {
-  brand_name: import.meta.env.VITE_BRAND_NAME || 'PranaVeda AHL',
+  brand_name: import.meta.env.VITE_BRAND_NAME || 'Matharishva Sutra',
   brand_short_code: 'AHL',
   tagline: 'Integrative Ayurveda, Live Yoga & Holistic Healthcare',
   support_email: 'care@yourdomain.com',
